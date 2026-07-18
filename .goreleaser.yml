@@ -2,11 +2,6 @@ version: 2
 
 project_name: awtrix
 
-before:
-  hooks:
-    - cmd: go mod tidy
-      dir: cli
-
 builds:
   - id: awtrix
     dir: cli
