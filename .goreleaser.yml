@@ -4,7 +4,8 @@ project_name: awtrix
 
 before:
   hooks:
-    - go mod tidy
+    - cmd: go mod tidy
+      dir: cli
 
 builds:
   - id: awtrix
@@ -24,10 +25,12 @@ builds:
 
 archives:
   - id: default
-    format: tar.gz
+    formats:
+      - tar.gz
     format_overrides:
       - goos: windows
-        format: zip
+        formats:
+          - zip
     name_template: >-
       {{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}
     files:
@@ -47,7 +50,7 @@ changelog:
 
 release:
   github:
-    owner: Blueforcer
-    name: awtrix3
+    owner: agent
+    name: awtrix3-cli
   draft: false
   prerelease: auto
