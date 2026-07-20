@@ -5,7 +5,7 @@
 //         AWTRIX_USER / AWTRIX_PASS for optional HTTP basic auth.
 //
 // ponytail: single file, net/http only, no flag library, no color.
-//           If you need rich output or shell completions, upgrade then.
+//           Completions shipped as embedded static strings.
 
 package main
 
@@ -324,6 +324,196 @@ func cmdInfo() {
 	}
 }
 
+func cmdCompletion(args []string) {
+	requireArgs(2, `completion <bash|zsh|fish>`)
+	shell := strings.ToLower(args[0])
+
+	var script string
+	switch shell {
+	case "bash":
+		script = completionBash
+	case "zsh":
+		script = completionZsh
+	case "fish":
+		script = completionFish
+	default:
+		die(fmt.Errorf("unsupported shell %q — use bash, zsh, or fish", shell))
+	}
+	fmt.Print(script)
+}
+
+// ponytail: static completions embedded in binary, not filesystem reads.
+// Upgrade path: cobra.GenBashCompletion() if you ever add cobra.
+
+const completionBash = `# Bash completion for awtrix — source this or drop in /etc/bash_completion.d/
+_awtrix() {
+    local cur prev commands
+    COMPREPLY=()
+    cur="${COMP_WORDS[COMP_CWORD]}"
+    prev="${COMP_WORDS[COMP_CWORD-1]}"
+    commands="notify custom delete power brightness switch sleep reboot dismiss indicator clear-indicators moodlight sound rtttl stats settings loop effects info help completion"
+
+    if [[ ${cur} == -* ]]; then
+        case ${COMP_WORDS[1]} in
+            notify)
+                COMPREPLY=($(compgen -W "--duration --color --icon --sound --hold --wakeup --nostack" -- "${cur}"))
+                ;;
+            custom)
+                COMPREPLY=($(compgen -W "--text --duration --repeat --color --background --icon --rainbow --effect --save" -- "${cur}"))
+                ;;
+            indicator)
+                COMPREPLY=($(compgen -W "--blink --fade" -- "${cur}"))
+                ;;
+            moodlight)
+                COMPREPLY=($(compgen -W "--brightness --color --kelvin" -- "${cur}"))
+                ;;
+        esac
+    elif [[ ${COMP_CWORD} -eq 1 ]]; then
+        COMPREPLY=($(compgen -W "${commands}" -- "${cur}"))
+    fi
+}
+complete -F _awtrix awtrix
+`
+
+const completionZsh = `#compdef awtrix
+# ZSH completion for awtrix — source this or drop in a dir on $fpath
+
+_awtrix() {
+    local -a commands
+    commands=(
+        'notify:Send a notification'
+        'custom:Create/update a custom app'
+        'delete:Delete a custom app'
+        'power:Turn display on/off'
+        'brightness:Set brightness 0-255'
+        'switch:Switch to an app'
+        'sleep:Deep sleep for N seconds'
+        'reboot:Reboot clock'
+        'dismiss:Dismiss held notification'
+        'indicator:Set indicator LED color'
+        'clear-indicators:Clear all indicators'
+        'moodlight:Set mood lighting'
+        'sound:Play melody from MELODIES/'
+        'rtttl:Play RTTTL melody string'
+        'stats:Device stats (JSON)'
+        'settings:Current settings (JSON)'
+        'loop:Apps in rotation (JSON)'
+        'effects:Available effects (JSON)'
+        'info:Show config'
+        'completion:Output shell completion script'
+        'help:Show help'
+    )
+
+    _arguments -C \
+        '1:command:->cmd' \
+        '*::arg:->args'
+
+    case $state in
+        cmd)
+            _describe 'command' commands
+            ;;
+        args)
+            case ${words[1]} in
+                notify)
+                    _arguments \
+                        '--duration[Display time]:seconds' \
+                        '--color[Text color]:color' \
+                        '--icon[Icon to show]:icon' \
+                        '--sound[Play sound]:sound' \
+                        '--hold[Hold until dismissed]' \
+                        '--wakeup[Wake display if off]' \
+                        '--nostack[Don'\''t stack notifications]'
+                    ;;
+                custom)
+                    _arguments \
+                        '--text[Display text]:text' \
+                        '--duration[Display time]:seconds' \
+                        '--repeat[Scroll repeats]:count' \
+                        '--color[Text color]:color' \
+                        '--background[Background color]:color' \
+                        '--icon[Icon to show]:icon' \
+                        '--rainbow[Rainbow text]' \
+                        '--effect[Background effect]:effect' \
+                        '--save[Save to flash]'
+                    ;;
+                indicator)
+                    _arguments \
+                        '--blink[Blink interval]:ms' \
+                        '--fade[Fade interval]:ms'
+                    ;;
+                moodlight)
+                    _arguments \
+                        '--brightness[Brightness]:0-255' \
+                        '--color[Color]:color' \
+                        '--kelvin[Color temperature]:temp'
+                    ;;
+            esac
+            ;;
+    esac
+}
+
+_awtrix "$@"
+`
+
+const completionFish = `# Fish completion for awtrix — place in ~/.config/fish/completions/
+complete -c awtrix -f
+
+# ── commands ──────────────────────────────────────────────────────
+complete -c awtrix -n __fish_use_subcommand -a notify     -d 'Send a notification'
+complete -c awtrix -n __fish_use_subcommand -a custom     -d 'Create/update a custom app'
+complete -c awtrix -n __fish_use_subcommand -a delete     -d 'Delete a custom app'
+complete -c awtrix -n __fish_use_subcommand -a power      -d 'Turn display on/off'
+complete -c awtrix -n __fish_use_subcommand -a brightness -d 'Set brightness 0-255'
+complete -c awtrix -n __fish_use_subcommand -a switch     -d 'Switch to an app'
+complete -c awtrix -n __fish_use_subcommand -a sleep      -d 'Deep sleep for N seconds'
+complete -c awtrix -n __fish_use_subcommand -a reboot     -d 'Reboot clock'
+complete -c awtrix -n __fish_use_subcommand -a dismiss    -d 'Dismiss held notification'
+complete -c awtrix -n __fish_use_subcommand -a indicator  -d 'Set indicator LED color'
+complete -c awtrix -n __fish_use_subcommand -a clear-indicators -d 'Clear all indicators'
+complete -c awtrix -n __fish_use_subcommand -a moodlight  -d 'Set mood lighting'
+complete -c awtrix -n __fish_use_subcommand -a sound      -d 'Play melody from MELODIES/'
+complete -c awtrix -n __fish_use_subcommand -a rtttl      -d 'Play RTTTL melody string'
+complete -c awtrix -n __fish_use_subcommand -a stats      -d 'Device stats (JSON)'
+complete -c awtrix -n __fish_use_subcommand -a settings   -d 'Current settings (JSON)'
+complete -c awtrix -n __fish_use_subcommand -a loop       -d 'Apps in rotation (JSON)'
+complete -c awtrix -n __fish_use_subcommand -a effects    -d 'Available effects (JSON)'
+complete -c awtrix -n __fish_use_subcommand -a info       -d 'Show config'
+complete -c awtrix -n __fish_use_subcommand -a completion -d 'Output shell completion script'
+complete -c awtrix -n __fish_use_subcommand -a help       -d 'Show help'
+
+# ── power values ──────────────────────────────────────────────────
+complete -c awtrix -n '__fish_seen_subcommand_from power' -a 'on off'
+
+# ── notify flags ──────────────────────────────────────────────────
+complete -c awtrix -n '__fish_seen_subcommand_from notify' -l duration -d 'Display time'
+complete -c awtrix -n '__fish_seen_subcommand_from notify' -l color    -d 'Text color'
+complete -c awtrix -n '__fish_seen_subcommand_from notify' -l icon     -d 'Icon to show'
+complete -c awtrix -n '__fish_seen_subcommand_from notify' -l sound    -d 'Play sound'
+complete -c awtrix -n '__fish_seen_subcommand_from notify' -l hold     -d 'Hold until dismissed'
+complete -c awtrix -n '__fish_seen_subcommand_from notify' -l wakeup   -d 'Wake display if off'
+complete -c awtrix -n '__fish_seen_subcommand_from notify' -l nostack  -d "Don't stack notifications"
+
+# ── custom flags ──────────────────────────────────────────────────
+complete -c awtrix -n '__fish_seen_subcommand_from custom' -l text       -d 'Display text'
+complete -c awtrix -n '__fish_seen_subcommand_from custom' -l duration   -d 'Display time'
+complete -c awtrix -n '__fish_seen_subcommand_from custom' -l repeat     -d 'Scroll repeats'
+complete -c awtrix -n '__fish_seen_subcommand_from custom' -l color      -d 'Text color'
+complete -c awtrix -n '__fish_seen_subcommand_from custom' -l background -d 'Background color'
+complete -c awtrix -n '__fish_seen_subcommand_from custom' -l icon       -d 'Icon to show'
+complete -c awtrix -n '__fish_seen_subcommand_from custom' -l rainbow    -d 'Rainbow text'
+complete -c awtrix -n '__fish_seen_subcommand_from custom' -l effect     -d 'Background effect'
+complete -c awtrix -n '__fish_seen_subcommand_from custom' -l save       -d 'Save to flash'
+
+# ── indicator flags ───────────────────────────────────────────────
+complete -c awtrix -n '__fish_seen_subcommand_from indicator' -l blink -d 'Blink interval'
+complete -c awtrix -n '__fish_seen_subcommand_from indicator' -l fade  -d 'Fade interval'
+
+# ── moodlight flags ───────────────────────────────────────────────
+complete -c awtrix -n '__fish_seen_subcommand_from moodlight' -l brightness -d 'Brightness 0-255'
+complete -c awtrix -n '__fish_seen_subcommand_from moodlight' -l color      -d 'Color'
+complete -c awtrix -n '__fish_seen_subcommand_from moodlight' -l kelvin     -d 'Color temperature'
+`
+
 // ── help ──────────────────────────────────────────────────────────────
 
 func usage() {
@@ -354,6 +544,7 @@ COMMANDS
   loop                               Apps in rotation (JSON)
   effects                            Available effects (JSON)
   info                               Show config
+  completion <bash|zsh|fish>         Output shell completion script
 
 FLAGS (notify)
   --duration  secs     Display time (default 5)
@@ -447,6 +638,8 @@ func main() {
 		cmdEffects()
 	case "info":
 		cmdInfo()
+	case "completion":
+		cmdCompletion(rest)
 	case "help", "--help", "-h":
 		usage()
 	default:
