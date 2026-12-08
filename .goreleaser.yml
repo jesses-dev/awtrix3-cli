@@ -47,7 +47,7 @@ changelog:
 
 release:
   github:
-    owner: agent
+    owner: jesses-dev
     name: awtrix3-cli
   draft: false
   prerelease: auto

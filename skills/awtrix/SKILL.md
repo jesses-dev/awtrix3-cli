@@ -3,7 +3,7 @@ name: awtrix
 description: Send notifications to AWTRIX3 smart pixel clocks (Ulanzi TC001) via HTTP. Control display, manage custom apps, play sounds, set indicators, and query device stats — all from the command line. Use when the user mentions "awtrix", "pixel clock", "ulanzi", "send to clock", "notify clock", or "display on clock".
 license: MIT
 metadata:
-  author: agent
+  author: jesses-dev
   version: "1.0.0"
   homepage: https://github.com/jesses-dev/awtrix3-cli
   repository: https://github.com/jesses-dev/awtrix3-cli
