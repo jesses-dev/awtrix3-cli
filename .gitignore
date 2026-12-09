@@ -1,3 +1,7 @@
 .git/
 cli/awtrix
 .logs/
+
+# build output
+cli/awtrix3-cli
+cli/awtrix
